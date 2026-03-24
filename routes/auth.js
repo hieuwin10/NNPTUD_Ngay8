@@ -72,7 +72,10 @@ router.post("/forgotpassword", async function (req, res, next) {
         user.forgotPasswordTokenExp = Date.now() + 1000 * 60 * 10;
         await user.save();
         let url = "http://localhost:3000/api/v1//auth/resetpassword/" + user.forgotPasswordToken;
-        await sendMail(user.email, url);
+        let subject = "Reset password email";
+        let text = "Click vao day de doi pass: " + url;
+        let html = "Click vao <a href='" + url + "'>day</a> de doi pass";
+        await sendMail(user.email, subject, text, html);
     }
     res.send("kiem tra mail")
 })

@@ -11,13 +11,13 @@ const transporter = nodemailer.createTransport({
 });
 
 module.exports = {
-    sendMail: async function (to, url) {
+    sendMail: async function (to, subject, text, html) {
         await transporter.sendMail({
             from: 'admin@haha.com',
             to: to,
-            subject: "reset password email",
-            text: "click vao day de doi pass", // Plain-text version of the message
-            html: "click vao <a href=" + url+ ">day</a> de doi pass", // HTML version of the message
+            subject: subject,
+            text: text,
+            html: html,
         })
     }
 }

@@ -9,7 +9,14 @@ let productsModel = require('../schemas/products')
 let inventoryModel = require('../schemas/inventories')
 let mongoose = require('mongoose')
 let slugify = require('slugify')
+let userController = require('../controllers/users')
+let roleModel = require('../schemas/roles')
+let { sendMail } = require('../utils/sendMail')
+let crypto = require('crypto')
 
+router.get('/test', function (req, res, next) {
+    res.send("upload route is working");
+})
 router.post('/one_image', uploadImage.single('file'), function (req, res, next) {
     if (!req.file) {
         res.status(404).send({
@@ -58,6 +65,7 @@ router.post('/excel', uploadExcel.single('file'), async function (req, res, next
         )
         await workbook.xlsx.readFile(pathFile)
         let worksheet = workbook.worksheets[0];
+<<<<<<< Updated upstream
         let result = []
         let categories = await categoriesModel.find({
         });
@@ -152,6 +160,39 @@ router.post('/excel', uploadExcel.single('file'), async function (req, res, next
             }
         }))
     }
+})
+
+router.post('/user_excel', uploadExcel.single('file'), async function (req, res, next) {
+    if (!req.file) {
+        return res.status(404).send({ message: "file not found" })
+    }
+
+    let role = await roleModel.findOne({ name: 'USER' });
+    let workbook = new exceljs.Workbook();
+    let pathFile = path.join(__dirname, '../uploads', req.file.filename);
+    await workbook.xlsx.readFile(pathFile)
+    let worksheet = workbook.worksheets[0];
+    let results = [];
+    for (let index = 2; index <= worksheet.rowCount; index++) {
+        const row = worksheet.getRow(index);
+        let username = row.getCell(1).value;
+        let email = row.getCell(2).value;
+        if (!username || !email) continue;
+        
+        let password = crypto.randomBytes(8).toString('hex');
+        try {
+            await userController.CreateAnUser(username, password, email, role._id);
+            let subject = "Account Created";
+            let text = `Your account has been created. Password: ${password}`;
+            let html = `<b>Your account has been created.</b><br>Password: <i>${password}</i>`;
+            await sendMail(email, subject, text, html);
+            results.push({ username, email, status: 'success' });
+        } catch (error) {
+            results.push({ username, email, status: 'error', message: error.message });
+        }
+    }
+    fs.unlinkSync(pathFile);
+    res.send(results);
 })
 
 module.exports = router;
